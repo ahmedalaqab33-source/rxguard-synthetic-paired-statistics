@@ -70,3 +70,26 @@ and [SOURCE_PROVENANCE.json](SOURCE_PROVENANCE.json) define the release and sour
 MIT license, copyright Ahmed Alaqab. Cite the repository and exact commit with
 [CITATION.cff](CITATION.cff); no DOI or publication is claimed. Use GitHub Issues for
 maintenance questions and reproducible software bug reports.
+
+## Check a Python and R disagreement
+
+First align the paired observations and the direction of subtraction. Then compare the number of outputs in each cluster. Unequal cluster sizes make an equal-weight mean of cluster means a different estimand. Resolve these differences before comparing floating-point tolerances or uncertainty intervals.
+
+### Verify the downloaded files
+
+In a fresh checkout, run this optional Python 3.9+ check from the repository root using the standard library. It compares listed files byte for byte, including line endings. It cannot authenticate the manifest itself or detect extra files. Compare the commit with the intended revision independently.
+
+~~~python
+from pathlib import Path
+import hashlib, json
+
+files = json.loads(Path("RELEASE_MANIFEST.json").read_text(encoding="utf-8"))["files"]
+for item in files:
+    path = Path(item["path"])
+    if path.is_absolute() or ".." in path.parts or not path.is_file():
+        raise SystemExit(f"Check path: {path}")
+    data = path.read_bytes()
+    if len(data) != item["bytes"] or hashlib.sha256(data).hexdigest() != item["sha256"]:
+        raise SystemExit(f"Content differs: {path}")
+print(f"Matched {len(files)} listed files")
+~~~
